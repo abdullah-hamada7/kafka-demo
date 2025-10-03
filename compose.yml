@@ -1,0 +1,35 @@
+---
+services:
+  kafka:
+    image: confluentinc/cp-kafka:7.8.3 
+    container_name: kafka               
+    ports:
+      - "9092:9092"                     
+
+    environment:
+      KAFKA_KRAFT_MODE: 'true'           # Enable KRaft mode (no Zookeeper, Kafka self-manages metadata)
+
+      CLUSTER_ID: '1L6g7nGhU-eAKfL--X25wo'  # Unique Kafka cluster ID (must stay consistent across restarts)
+      KAFKA_NODE_ID: 1                   # Unique node ID for this broker (required in KRaft)
+
+      KAFKA_PROCESS_ROLES: broker,controller   # This node acts as both broker & controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093 # Controller quorum voters list: nodeId@host:controllerPort ,2@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1   # Internal topic replication (1 means no redundancy)
+
+      # Listener configuration (how Kafka accepts connections):
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+        # - PLAINTEXT listener for clients (producers/consumers) → bound to 9092
+        # - CONTROLLER listener for internal controller comms → bound to 9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+        # The hostname clients use to connect (must be reachable from outside container)
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+        # Designates the listener(s) used for controller traffic
+
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+        # Directory inside container where Kafka stores logs (topics, partitions, offsets, metadata)
+
+    volumes:
+      - kafka_kraft:/var/lib/kafka/data   # Mount a named Docker volume to persist Kafka data
+      
+volumes:
+  kafka_kraft:                            # Definition of the named volume (data persists across container restarts)
